@@ -6,7 +6,7 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /backend
 
-# Install system dependencies if any are needed
+# Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libpq-dev \
@@ -21,5 +21,6 @@ COPY . .
 
 EXPOSE 8000
 
-# Command is overridden in docker-compose.yml but good to have a default
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Run Alembic migrations first, then start the API server.
+# Using a shell CMD so both commands can run in sequence.
+CMD ["sh", "-c", "python -m alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
