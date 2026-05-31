@@ -1,0 +1,18 @@
+[
+  "avg_wpm",
+  "scroll_depth_p50",
+  "scroll_depth_p90",
+  "text_dwell_ratio",
+  "click_rate_per_min",
+  "asset_click_ratio",
+  "tab_switch_rate",
+  "idle_rate",
+  "avg_time_to_answer_ms",
+  "p90_time_to_answer_ms",
+  "accuracy_rate",
+  "answer_change_rate",
+  "cursor_hesitation_rate",
+  "avg_session_duration_s",
+  "focus_loss_rate",
+  "erratic_scroll_score"
+]

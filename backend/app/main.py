@@ -24,6 +24,7 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.assessments import router as assessments_router
 from app.api.v1.sessions import router as sessions_router
 from app.api.v1.telemetry import router as telemetry_router
+from app.api.v1.ml import router as ml_router
 from app.core.config import settings
 from app.db.session import get_db
 
@@ -42,6 +43,25 @@ logger = logging.getLogger("eduplus")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("EDUPLUS API starting (env=%s)", settings.ENVIRONMENT)
+    
+    # Expose the ML root directory to PYTHONPATH so we can import the standalone ml packages
+    import sys
+    import os
+    sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../')))
+    
+    model_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../ml/models/learner_classifier.pkl'))
+    columns_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../ml/models/feature_columns.json'))
+    
+    try:
+        if os.path.exists(model_path):
+            from ml.pipeline.inference import LearnerClassifier
+            app.state.classifier = LearnerClassifier(model_path, columns_path)
+            logger.info("[ML-Engine] LearnerClassifier singleton loaded successfully on startup.")
+        else:
+            logger.warning("[ML-Engine] Model pkl not found at %s. Prediction requests will attempt lazy loading.", model_path)
+    except Exception as e:
+        logger.error("[ML-Engine] Failed to initialize LearnerClassifier singleton on startup: %s", e)
+
     yield
     logger.info("EDUPLUS API shutting down")
 
@@ -137,6 +157,7 @@ app.include_router(auth_router, prefix="/api/v1")
 app.include_router(sessions_router, prefix="/api/v1")
 app.include_router(telemetry_router, prefix="/api/v1")
 app.include_router(assessments_router, prefix="/api/v1")
+app.include_router(ml_router, prefix="/api/v1")
 
 # ---------------------------------------------------------------------------
 # Utility routes

@@ -10,7 +10,7 @@ import logging
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,17 +27,34 @@ router = APIRouter(prefix="/telemetry", tags=["telemetry"])
 
 
 # ---------------------------------------------------------------------------
-# Background task stub (Sprint 5 will wire this to the ML pipeline)
 # ---------------------------------------------------------------------------
+# Background task: trigger ML classification prediction
+# ---------------------------------------------------------------------------
+import httpx
 
+async def trigger_profile_update(user_id: uuid.UUID, auth_header: str | None = None) -> None:
+    """Trigger a dynamic learning-profile prediction for the user in the background."""
+    logger.info("Triggering profile rebuild for user %s via background client...", user_id)
+    
+    # Import app lazily inside the async task to avoid circular import with main.py
+    from app.main import app
 
-def trigger_profile_update(user_id: uuid.UUID) -> None:
-    """Stub: enqueue a learning-profile rebuild for *user_id*.
-
-    Sprint 5 implementation note: replace this logger call with an async
-    task queue message (e.g., Celery, ARQ, or Cloud Tasks).
-    """
-    logger.info("profile update queued for %s", user_id)
+    # Use HTTPX's ASGI integration to route the request directly inside the FastAPI process.
+    # This avoids open port networking requirements, DNS resolution issues, or hardcoding host ports.
+    async with httpx.AsyncClient(app=app, base_url="http://testserver") as client:
+        headers = {"Authorization": auth_header} if auth_header else {}
+        try:
+            response = await client.post(
+                "/api/v1/ml/predict_style",
+                json={"user_id": str(user_id)},
+                headers=headers
+            )
+            if response.status_code == 200:
+                logger.info("Successfully updated learning profile for user %s. Style: %s", user_id, response.json().get("classified_style"))
+            else:
+                logger.warning("Failed to trigger profile rebuild internally: Status %s %s", response.status_code, response.text)
+        except Exception as e:
+            logger.exception("Failed to connect internally to /ml/predict_style: %s", e)
 
 
 # ---------------------------------------------------------------------------
@@ -58,6 +75,7 @@ def trigger_profile_update(user_id: uuid.UUID) -> None:
 async def ingest_batch(
     body: TelemetryBatchCreate,
     background_tasks: BackgroundTasks,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
@@ -113,8 +131,9 @@ async def ingest_batch(
     await db.execute(insert(TelemetryEvent), rows)
     await db.commit()
 
-    # --- Background task: trigger profile rebuild (stub for Sprint 5) ---
-    background_tasks.add_task(trigger_profile_update, current_user.id)
+    # --- Background task: trigger profile rebuild ---
+    auth_header = request.headers.get("Authorization")
+    background_tasks.add_task(trigger_profile_update, current_user.id, auth_header)
 
     session_ids_out = [str(sid) for sid in unique_session_ids]
     return {"accepted": len(rows), "session_ids": session_ids_out}
