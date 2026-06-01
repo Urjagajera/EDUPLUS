@@ -6,10 +6,11 @@ Full prefix in app: /api/v1/auth/...
 import uuid
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
-from fastapi.security import OAuth2PasswordRequestForm
+from fastapi import APIRouter, Depends, HTTPException, Response, Request, status
+from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.core.ratelimit import limiter
 
 from app.api.deps import get_current_user
 from app.core.config import settings
@@ -41,7 +42,9 @@ router = APIRouter(prefix="/auth", tags=["auth"])
         409: {"description": "Email already registered"},
     },
 )
+@limiter.limit("10/hour")
 async def register(
+    request: Request,
     body: UserCreate,
     response: Response,
     db: AsyncSession = Depends(get_db),
@@ -90,7 +93,9 @@ async def register(
         403: {"description": "Account disabled"},
     },
 )
+@limiter.limit("5/minute")
 async def login(
+    request: Request,
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: AsyncSession = Depends(get_db),
 ) -> dict:

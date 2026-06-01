@@ -7,12 +7,14 @@ Full prefix in app: /api/v1/analytics/...
 """
 import uuid
 import logging
+import json
 from datetime import datetime, timezone, timedelta
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select, func, Float
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.core.cache import get_cached, set_cached
 
 from app.api.deps import get_current_user
 from app.db.session import get_db

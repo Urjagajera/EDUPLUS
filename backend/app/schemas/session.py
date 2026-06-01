@@ -2,14 +2,16 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, computed_field
+from pydantic import BaseModel, ConfigDict, computed_field, Field
 
 from app.models.session import ContentType, DeviceType
 
 
 class SessionCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     user_id: uuid.UUID
-    page_url: str
+    page_url: str = Field(..., max_length=512)
     content_type: ContentType
     device_type: DeviceType
 

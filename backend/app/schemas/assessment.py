@@ -2,12 +2,14 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class AssessmentRecordCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     session_id: uuid.UUID
-    question_id: str
+    question_id: str = Field(..., max_length=255)
     exposed_at: Optional[datetime] = None
     answered_at: Optional[datetime] = None
     is_correct: Optional[bool] = None

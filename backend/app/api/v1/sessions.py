@@ -101,6 +101,11 @@ async def end_session(
     session.ended_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(session)
+
+    # Invalidate cached cohort KPIs immediately on session end
+    from app.core.cache import invalidate
+    await invalidate("analytics:kpis")
+
     return SessionResponse.model_validate(session)
 
 

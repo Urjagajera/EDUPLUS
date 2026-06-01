@@ -42,6 +42,9 @@ from app.db.base import Base  # noqa: E402 — registers all ORM models on Base.
 from app.db.session import get_db  # noqa: E402
 from app.main import app  # noqa: E402
 
+from app.core.ratelimit import limiter
+limiter.enabled = False
+
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
 

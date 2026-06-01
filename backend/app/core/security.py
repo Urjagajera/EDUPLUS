@@ -44,7 +44,12 @@ def create_access_token(data: dict[str, Any], expires_delta: timedelta) -> str:
     """
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + expires_delta
-    to_encode.update({"exp": expire, "type": "access"})
+    to_encode.update({
+        "exp": expire,
+        "type": "access",
+        "iss": "eduplus-api",
+        "aud": "eduplus-client"
+    })
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
@@ -60,13 +65,18 @@ def create_refresh_token(data: dict[str, Any]) -> str:
     """
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
-    to_encode.update({"exp": expire, "type": "refresh"})
+    to_encode.update({
+        "exp": expire,
+        "type": "refresh",
+        "iss": "eduplus-api",
+        "aud": "eduplus-client"
+    })
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
 def decode_token(token: str) -> dict[str, Any]:
     """
-    Decode and validate a JWT token.
+    Decode and validate a JWT token supporting iss, aud validations and key rotations.
 
     Args:
         token: Encoded JWT string.
@@ -82,8 +92,28 @@ def decode_token(token: str) -> dict[str, Any]:
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
+    # Try current SECRET_KEY first
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        payload = jwt.decode(
+            token,
+            settings.SECRET_KEY,
+            algorithms=[settings.ALGORITHM],
+            audience="eduplus-client",
+            issuer="eduplus-api"
+        )
         return payload
     except JWTError:
+        # Fallback to PREVIOUS_SECRET_KEY for zero-downtime key rotation
+        if settings.PREVIOUS_SECRET_KEY:
+            try:
+                payload = jwt.decode(
+                    token,
+                    settings.PREVIOUS_SECRET_KEY,
+                    algorithms=[settings.ALGORITHM],
+                    audience="eduplus-client",
+                    issuer="eduplus-api"
+                )
+                return payload
+            except JWTError:
+                pass
         raise credentials_exception

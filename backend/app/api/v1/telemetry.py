@@ -13,6 +13,7 @@ from typing import Any
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.core.ratelimit import limiter
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
@@ -72,6 +73,7 @@ async def trigger_profile_update(user_id: uuid.UUID, auth_header: str | None = N
         422: {"description": "Validation error (0 or >500 events)"},
     },
 )
+@limiter.limit("60/minute")
 async def ingest_batch(
     body: TelemetryBatchCreate,
     background_tasks: BackgroundTasks,
