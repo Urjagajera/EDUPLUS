@@ -25,6 +25,7 @@ from app.api.v1.assessments import router as assessments_router
 from app.api.v1.sessions import router as sessions_router
 from app.api.v1.telemetry import router as telemetry_router
 from app.api.v1.ml import router as ml_router
+from app.api.v1.analytics import router as analytics_router
 from app.core.config import settings
 from app.db.session import get_db
 
@@ -158,6 +159,7 @@ app.include_router(sessions_router, prefix="/api/v1")
 app.include_router(telemetry_router, prefix="/api/v1")
 app.include_router(assessments_router, prefix="/api/v1")
 app.include_router(ml_router, prefix="/api/v1")
+app.include_router(analytics_router, prefix="/api/v1")
 
 # ---------------------------------------------------------------------------
 # Utility routes

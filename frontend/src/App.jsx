@@ -9,6 +9,7 @@ import SettingsPage from './pages/SettingsPage';
 import NotFoundPage from './pages/NotFoundPage';
 import LoginPage from './pages/LoginPage';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { LearningProfileProvider } from './context/LearningProfileContext';
 import { Loader2 } from 'lucide-react';
 
 function AppRoutes() {
@@ -48,7 +49,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppRoutes />
+        <LearningProfileProvider>
+          <AppRoutes />
+        </LearningProfileProvider>
       </AuthProvider>
     </BrowserRouter>
   );

@@ -52,7 +52,8 @@ class LearnerClassifier:
       "classified_style": classified_style,
       "confidence_score": confidence_score,
       "all_probabilities": class_probs,
-      "low_confidence": low_confidence
+      "low_confidence": low_confidence,
+      "feature_vector": feature_vector.iloc[0].to_dict()
     }
 
     print(f"[ML-Inference] Prediction computed: \"{classified_style}\" with confidence {confidence_score:.2%}")
